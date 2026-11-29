@@ -410,18 +410,167 @@
 
     <!-- Page: Age Calculator -->
     <section class="page" id="page-age" aria-label="محاسبه سن">
-      <div class="card">
-        <h2 class="card__title">محاسبه سن (شمسی)</h2>
-        <div class="field-group">
-          <label class="field-label">تاریخ تولد</label>
-          <div class="field-row">
-            <input class="field-input" type="number" id="age-day" placeholder="روز" min="1" max="31">
-            <input class="field-input" type="number" id="age-month" placeholder="ماه" min="1" max="12">
-            <input class="field-input" type="number" id="age-year" placeholder="سال">
+      <div class="sub-nav-tabs" role="tablist">
+        <button type="button" class="sub-nav-tab is-active" data-subpage="subpage-age-exact">محاسبه سن</button>
+        <button type="button" class="sub-nav-tab" data-subpage="subpage-age-at-date">در تاریخ خاص</button>
+        <button type="button" class="sub-nav-tab" data-subpage="subpage-age-diff">تفاوت سنی</button>
+        <button type="button" class="sub-nav-tab" data-subpage="subpage-age-milestones">نقاط عطف</button>
+      </div>
+
+      <!-- Subpage 1: Exact Age -->
+      <div class="age-subpage is-active" id="subpage-age-exact">
+        <div class="card">
+          <h2 class="card__title">محاسبه سن (شمسی)</h2>
+          <div class="field-group">
+            <label class="field-label">تاریخ تولد</label>
+            <div class="field-row date-fields-row">
+              <div class="date-field-item">
+                <label class="date-field-item__label" for="age-day">روز</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="age-day" placeholder="مثلاً ۰۷">
+              </div>
+              <div class="date-field-item">
+                <label class="date-field-item__label" for="age-month">ماه</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="age-month" placeholder="۱ تا ۱۲">
+              </div>
+              <div class="date-field-item date-field-item--year">
+                <label class="date-field-item__label" for="age-year">سال (شمسی)</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" id="age-year" placeholder="۱۳۷۶ یا ۷۶">
+              </div>
+            </div>
+            <div class="date-preview-hint" id="age-birth-preview" aria-live="polite"></div>
           </div>
+          <button class="btn-primary" id="age-submit-btn">محاسبه سن</button>
+          <div class="result-box" id="age-result" style="display:none;"></div>
         </div>
-        <button class="btn-primary" id="age-submit-btn">محاسبه سن</button>
-        <div class="result-box" id="age-result" style="display:none;"></div>
+      </div>
+
+      <!-- Subpage 2: Age at Target Date -->
+      <div class="age-subpage" id="subpage-age-at-date">
+        <div class="card">
+          <h2 class="card__title">محاسبه سن در تاریخ خاص</h2>
+          <div class="field-group">
+            <label class="field-label">تاریخ تولد</label>
+            <div class="field-row date-fields-row">
+              <div class="date-field-item">
+                <label class="date-field-item__label" for="age-at-birth-day">روز</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="age-at-birth-day" placeholder="مثلاً ۰۷">
+              </div>
+              <div class="date-field-item">
+                <label class="date-field-item__label" for="age-at-birth-month">ماه</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="age-at-birth-month" placeholder="۱ تا ۱۲">
+              </div>
+              <div class="date-field-item date-field-item--year">
+                <label class="date-field-item__label" for="age-at-birth-year">سال (شمسی)</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" id="age-at-birth-year" placeholder="۱۳۷۶ یا ۷۶">
+              </div>
+            </div>
+            <div class="date-preview-hint" id="age-at-birth-preview" aria-live="polite"></div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">تاریخ هدف (گذشته یا آینده)</label>
+            <div class="field-row date-fields-row">
+              <div class="date-field-item">
+                <label class="date-field-item__label" for="age-at-target-day">روز</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="age-at-target-day" placeholder="مثلاً ۰۷">
+              </div>
+              <div class="date-field-item">
+                <label class="date-field-item__label" for="age-at-target-month">ماه</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="age-at-target-month" placeholder="۱ تا ۱۲">
+              </div>
+              <div class="date-field-item date-field-item--year">
+                <label class="date-field-item__label" for="age-at-target-year">سال (شمسی)</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" id="age-at-target-year" placeholder="۱۴۰۵ یا ۰۵">
+              </div>
+            </div>
+            <div class="date-preview-hint" id="age-at-target-preview" aria-live="polite"></div>
+          </div>
+          <button class="btn-primary" id="age-at-submit-btn">محاسبه سن در این تاریخ</button>
+          <div class="result-box" id="age-at-result" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Subpage 3: Age Difference -->
+      <div class="age-subpage" id="subpage-age-diff">
+        <div class="card">
+          <h2 class="card__title">تفاوت سنی دو نفر</h2>
+          <div class="field-group">
+            <label class="field-label">تاریخ تولد نفر اول</label>
+            <div class="field-row date-fields-row">
+              <div class="date-field-item">
+                <label class="date-field-item__label" for="age-diff-day-1">روز</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="age-diff-day-1" placeholder="مثلاً ۰۷">
+              </div>
+              <div class="date-field-item">
+                <label class="date-field-item__label" for="age-diff-month-1">ماه</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="age-diff-month-1" placeholder="۱ تا ۱۲">
+              </div>
+              <div class="date-field-item date-field-item--year">
+                <label class="date-field-item__label" for="age-diff-year-1">سال (شمسی)</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" id="age-diff-year-1" placeholder="۱۳۷۶ یا ۷۶">
+              </div>
+            </div>
+            <div class="date-preview-hint" id="age-diff-preview-1" aria-live="polite"></div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">تاریخ تولد نفر دوم</label>
+            <div class="field-row date-fields-row">
+              <div class="date-field-item">
+                <label class="date-field-item__label" for="age-diff-day-2">روز</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="age-diff-day-2" placeholder="مثلاً ۱۵">
+              </div>
+              <div class="date-field-item">
+                <label class="date-field-item__label" for="age-diff-month-2">ماه</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="age-diff-month-2" placeholder="۱ تا ۱۲">
+              </div>
+              <div class="date-field-item date-field-item--year">
+                <label class="date-field-item__label" for="age-diff-year-2">سال (شمسی)</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" id="age-diff-year-2" placeholder="۱۳۸۰ یا ۸۰">
+              </div>
+            </div>
+            <div class="date-preview-hint" id="age-diff-preview-2" aria-live="polite"></div>
+          </div>
+          <button class="btn-primary" id="age-diff-submit-btn">محاسبه تفاوت سنی</button>
+          <div class="result-box" id="age-diff-result" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Subpage 4: Milestones & Target Age -->
+      <div class="age-subpage" id="subpage-age-milestones">
+        <div class="card">
+          <h2 class="card__title">نقاط عطف و زمان رسیدن به سن دلخواه</h2>
+          <div class="field-group">
+            <label class="field-label">تاریخ تولد</label>
+            <div class="field-row date-fields-row">
+              <div class="date-field-item">
+                <label class="date-field-item__label" for="age-ms-day">روز</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="age-ms-day" placeholder="مثلاً ۰۷">
+              </div>
+              <div class="date-field-item">
+                <label class="date-field-item__label" for="age-ms-month">ماه</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" id="age-ms-month" placeholder="۱ تا ۱۲">
+              </div>
+              <div class="date-field-item date-field-item--year">
+                <label class="date-field-item__label" for="age-ms-year">سال (شمسی)</label>
+                <input class="field-input date-part-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" id="age-ms-year" placeholder="۱۳۷۶ یا ۷۶">
+              </div>
+            </div>
+            <div class="date-preview-hint" id="age-ms-preview" aria-live="polite"></div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="age-ms-target-years">سن مورد نظر (سال)</label>
+            <input class="field-input" type="text" inputmode="numeric" dir="ltr" maxlength="3" autocomplete="off" id="age-ms-target-years" value="30" placeholder="مثلاً ۳۰">
+            <div class="age-preset-chips" id="age-ms-presets">
+              <button type="button" class="age-preset-chip" data-age-years="18">۱۸ سالگی</button>
+              <button type="button" class="age-preset-chip" data-age-years="25">۲۵ سالگی</button>
+              <button type="button" class="age-preset-chip is-active" data-age-years="30">۳۰ سالگی</button>
+              <button type="button" class="age-preset-chip" data-age-years="40">۴۰ سالگی</button>
+              <button type="button" class="age-preset-chip" data-age-years="50">۵۰ سالگی</button>
+              <button type="button" class="age-preset-chip" data-age-years="60">۶۰ سالگی</button>
+            </div>
+          </div>
+          <button class="btn-primary" id="age-ms-submit-btn">نمایش تاریخ و نقاط عطف</button>
+          <div class="result-box" id="age-ms-result" style="display:none;"></div>
+        </div>
       </div>
     </section>
 
