@@ -1110,9 +1110,9 @@ class DateToolsController {
   constructor() {
     this.fromSystem = "jalali";
 
-    // Subpage tabs
-    this.subpageTabs = Array.from(document.querySelectorAll(".sub-nav-tab"));
-    this.subpages = Array.from(document.querySelectorAll(".converter-subpage"));
+    // Subpage tabs (scoped to #page-converter)
+    this.subpageTabs = Array.from(document.querySelectorAll("#page-converter .sub-nav-tab"));
+    this.subpages = Array.from(document.querySelectorAll("#page-converter .converter-subpage"));
 
     this.subpageTabs.forEach((tab) => {
       tab.addEventListener("click", () => {
@@ -1865,79 +1865,741 @@ class SettingsController {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Age Controller                                                             */
+/* Smart Jalali Date Input & Age Controller                                   */
 /* -------------------------------------------------------------------------- */
 
-class AgeController {
-  constructor() {
-    document.getElementById("age-submit-btn")?.addEventListener("click", () => {
-      this.calculate();
+class SmartJalaliDateInput {
+  constructor({
+    dayId,
+    monthId,
+    yearId,
+    previewId,
+    allowFutureOffset = 0,
+    defaultDate = null,
+    onSubmit = null,
+    onValidChange = null,
+  }) {
+    this.dayEl = document.getElementById(dayId);
+    this.monthEl = document.getElementById(monthId);
+    this.yearEl = document.getElementById(yearId);
+    this.previewEl = document.getElementById(previewId);
+    this.allowFutureOffset = allowFutureOffset;
+    this.onSubmit = onSubmit;
+    this.onValidChange = onValidChange;
+
+    if (!this.dayEl || !this.monthEl || !this.yearEl) return;
+
+    if (defaultDate) {
+      this.setDate(defaultDate);
+    }
+
+    this.bindFieldSelectOnFocus(this.dayEl);
+    this.bindFieldSelectOnFocus(this.monthEl);
+    this.bindFieldSelectOnFocus(this.yearEl);
+
+    this.bindEvents();
+  }
+
+  bindFieldSelectOnFocus(el) {
+    let justFocused = false;
+    el.addEventListener("focus", () => {
+      justFocused = true;
+      el.select();
+    });
+    el.addEventListener("mouseup", (e) => {
+      if (justFocused) {
+        e.preventDefault();
+        justFocused = false;
+      }
     });
   }
 
-  calculate() {
-    const day = Number(document.getElementById("age-day")?.value);
-    const month = Number(document.getElementById("age-month")?.value);
-    const year = Number(document.getElementById("age-year")?.value);
+  sanitizeDigits(value, maxLen) {
+    return AgeCalculatorService.toEnglishDigits(value)
+      .replace(/\D/g, "")
+      .slice(0, maxLen);
+  }
 
-    if (!day || !month || !year) {
-      ToastService.show("لطفاً تاریخ تولد را کامل وارد کنید");
+  focusNext(nextEl) {
+    if (!nextEl) return;
+    nextEl.focus();
+    nextEl.select();
+  }
+
+  normalizeDayField() {
+    const val = this.sanitizeDigits(this.dayEl.value, 2);
+    if (!val) {
+      this.dayEl.value = "";
+      return;
+    }
+    const num = parseInt(val, 10);
+    if (num >= 1 && num <= 31) {
+      this.dayEl.value = String(num).padStart(2, "0");
+    } else {
+      this.dayEl.value = val;
+    }
+  }
+
+  normalizeMonthField() {
+    const val = this.sanitizeDigits(this.monthEl.value, 2);
+    if (!val) {
+      this.monthEl.value = "";
+      return;
+    }
+    const num = parseInt(val, 10);
+    if (num >= 1 && num <= 12) {
+      this.monthEl.value = String(num).padStart(2, "0");
+    } else {
+      this.monthEl.value = val;
+    }
+  }
+
+  normalizeYearField() {
+    const val = this.sanitizeDigits(this.yearEl.value, 4);
+    if (!val) {
+      this.yearEl.value = "";
+      return;
+    }
+    const normalized = AgeCalculatorService.normalizeJalaliYear(
+      val,
+      JalaliDate.today().year,
+      this.allowFutureOffset,
+    );
+    if (normalized !== null) {
+      this.yearEl.value = String(normalized);
+    } else {
+      this.yearEl.value = val;
+    }
+  }
+
+  normalizeAll() {
+    this.normalizeDayField();
+    this.normalizeMonthField();
+    this.normalizeYearField();
+    this.updatePreview();
+  }
+
+  isEmpty() {
+    return (
+      !this.dayEl?.value.trim() &&
+      !this.monthEl?.value.trim() &&
+      !this.yearEl?.value.trim()
+    );
+  }
+
+  setDate(date) {
+    if (!this.dayEl || !this.monthEl || !this.yearEl || !date) return;
+    this.dayEl.value = String(date.day).padStart(2, "0");
+    this.monthEl.value = String(date.month).padStart(2, "0");
+    this.yearEl.value = String(date.year);
+    this.updatePreview();
+  }
+
+  bindEvents() {
+    this.dayEl.addEventListener("input", () => {
+      let val = this.sanitizeDigits(this.dayEl.value, 2);
+      if (val.length === 2) {
+        if (val === "00") {
+          val = "0";
+          ToastService.show("روز باید بین ۱ تا ۳۱ باشد");
+        } else if (parseInt(val, 10) > 31) {
+          val = val[0];
+          ToastService.show("حداکثر روز ۳۱ است");
+        } else {
+          this.dayEl.value = val;
+          this.updatePreview();
+          this.focusNext(this.monthEl);
+          return;
+        }
+      } else if (val.length === 1 && parseInt(val, 10) >= 4) {
+        this.dayEl.value = val;
+        this.updatePreview();
+        this.focusNext(this.monthEl);
+        return;
+      }
+      this.dayEl.value = val;
+      this.updatePreview();
+    });
+
+    this.monthEl.addEventListener("input", () => {
+      let val = this.sanitizeDigits(this.monthEl.value, 2);
+      if (val.length === 2) {
+        if (val === "00") {
+          val = "0";
+          ToastService.show("ماه باید بین ۱ تا ۱۲ باشد");
+        } else if (parseInt(val, 10) > 12) {
+          val = val[0];
+          ToastService.show("ماه باید بین ۱ تا ۱۲ باشد");
+        } else {
+          this.monthEl.value = val;
+          this.updatePreview();
+          this.focusNext(this.yearEl);
+          return;
+        }
+      } else if (val.length === 1 && parseInt(val, 10) >= 2) {
+        this.monthEl.value = val;
+        this.updatePreview();
+        this.focusNext(this.yearEl);
+        return;
+      }
+      this.monthEl.value = val;
+      this.updatePreview();
+    });
+
+    this.yearEl.addEventListener("input", () => {
+      this.yearEl.value = this.sanitizeDigits(this.yearEl.value, 4);
+      this.updatePreview();
+    });
+
+    this.dayEl.addEventListener("blur", () => {
+      this.normalizeDayField();
+      this.updatePreview();
+    });
+    this.monthEl.addEventListener("blur", () => {
+      this.normalizeMonthField();
+      this.updatePreview();
+    });
+    this.yearEl.addEventListener("blur", () => {
+      this.normalizeYearField();
+      this.updatePreview();
+    });
+
+    // Backspace on empty field jumps back to previous field
+    this.monthEl.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && !this.monthEl.value) {
+        this.dayEl.focus();
+      }
+    });
+    this.yearEl.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && !this.yearEl.value) {
+        this.monthEl.focus();
+      }
+    });
+
+    [this.dayEl, this.monthEl, this.yearEl].forEach((el) => {
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          this.onSubmit?.();
+        }
+      });
+    });
+  }
+
+  getDate({ normalize = false, label = "تاریخ" } = {}) {
+    if (normalize) {
+      this.normalizeAll();
+    }
+
+    const rawDay = this.sanitizeDigits(this.dayEl.value, 2);
+    const rawMonth = this.sanitizeDigits(this.monthEl.value, 2);
+    const rawYear = this.sanitizeDigits(this.yearEl.value, 4);
+
+    if (!rawDay || !rawMonth || !rawYear) {
+      return {
+        valid: false,
+        empty: true,
+        error: `لطفاً ${label} را کامل وارد کنید`,
+      };
+    }
+
+    const day = parseInt(rawDay, 10);
+    const month = parseInt(rawMonth, 10);
+    const year = AgeCalculatorService.normalizeJalaliYear(
+      rawYear,
+      JalaliDate.today().year,
+      this.allowFutureOffset,
+    );
+
+    if (year === null) {
+      return {
+        valid: false,
+        empty: false,
+        error: "سال را به صورت ۲ رقمی (مثلاً ۷۶ یا ۰۵) یا ۴ رقمی (مثلاً ۱۳۷۶) وارد کنید",
+      };
+    }
+
+    const result = AgeCalculatorService.validateJalaliDate(year, month, day);
+    if (result.valid && this.onValidChange) {
+      this.onValidChange(result.date);
+    }
+    return result;
+  }
+
+  updatePreview() {
+    if (!this.previewEl) return;
+
+    const rawDay = this.sanitizeDigits(this.dayEl.value, 2);
+    const rawMonth = this.sanitizeDigits(this.monthEl.value, 2);
+    const rawYear = this.sanitizeDigits(this.yearEl.value, 4);
+
+    if (!rawDay || !rawMonth || (rawYear.length !== 2 && rawYear.length !== 4)) {
+      this.previewEl.textContent = "";
+      this.previewEl.classList.remove("is-error");
+      return;
+    }
+
+    const day = parseInt(rawDay, 10);
+    const month = parseInt(rawMonth, 10);
+    const year = AgeCalculatorService.normalizeJalaliYear(
+      rawYear,
+      JalaliDate.today().year,
+      this.allowFutureOffset,
+    );
+
+    if (year === null) {
+      this.previewEl.textContent = "";
+      this.previewEl.classList.remove("is-error");
+      return;
+    }
+
+    const check = AgeCalculatorService.validateJalaliDate(year, month, day);
+    if (!check.valid) {
+      this.previewEl.textContent = check.error;
+      this.previewEl.classList.add("is-error");
+      return;
+    }
+
+    const d = check.date;
+    const weekdayName = PERSIAN_WEEKDAY_NAMES[(d.weekDay + 1) % 7];
+    this.previewEl.classList.remove("is-error");
+    this.previewEl.textContent = `📅 ${weekdayName}، ${toPersianDigits(String(d.day).padStart(2, "0"))} ${d.monthName} ${toPersianDigits(d.year)}`;
+  }
+}
+
+class AgeController {
+  constructor() {
+    this.subpageTabs = Array.from(document.querySelectorAll("#page-age .sub-nav-tab"));
+    this.subpages = Array.from(document.querySelectorAll("#page-age .age-subpage"));
+    this.sharedBirthDate = null;
+
+    this.initTabs();
+    this.initInputs();
+    this.initListeners();
+  }
+
+  initTabs() {
+    this.subpageTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const targetId = tab.dataset.subpage;
+        this.subpageTabs.forEach((t) => t.classList.toggle("is-active", t === tab));
+        this.subpages.forEach((p) => p.classList.toggle("is-active", p.id === targetId));
+        this.syncBirthInputsIfEmpty();
+        HapticService.trigger(8);
+      });
+    });
+  }
+
+  syncBirthInputsIfEmpty() {
+    if (!this.sharedBirthDate) return;
+    [this.birthExactInput, this.atBirthInput, this.milestonesBirthInput].forEach((inputGroup) => {
+      if (inputGroup && inputGroup.isEmpty()) {
+        inputGroup.setDate(this.sharedBirthDate);
+      }
+    });
+  }
+
+  initInputs() {
+    const onBirthUpdate = (date) => {
+      this.sharedBirthDate = date;
+    };
+
+    this.birthExactInput = new SmartJalaliDateInput({
+      dayId: "age-day",
+      monthId: "age-month",
+      yearId: "age-year",
+      previewId: "age-birth-preview",
+      onSubmit: () => this.calculateExactAge(),
+      onValidChange: onBirthUpdate,
+    });
+
+    this.atBirthInput = new SmartJalaliDateInput({
+      dayId: "age-at-birth-day",
+      monthId: "age-at-birth-month",
+      yearId: "age-at-birth-year",
+      previewId: "age-at-birth-preview",
+      onSubmit: () => this.calculateAgeAtDate(),
+      onValidChange: onBirthUpdate,
+    });
+
+    this.atTargetInput = new SmartJalaliDateInput({
+      dayId: "age-at-target-day",
+      monthId: "age-at-target-month",
+      yearId: "age-at-target-year",
+      previewId: "age-at-target-preview",
+      allowFutureOffset: 45,
+      defaultDate: JalaliDate.today(),
+      onSubmit: () => this.calculateAgeAtDate(),
+    });
+
+    this.diffFirstInput = new SmartJalaliDateInput({
+      dayId: "age-diff-day-1",
+      monthId: "age-diff-month-1",
+      yearId: "age-diff-year-1",
+      previewId: "age-diff-preview-1",
+      onSubmit: () => this.calculateAgeDifference(),
+    });
+
+    this.diffSecondInput = new SmartJalaliDateInput({
+      dayId: "age-diff-day-2",
+      monthId: "age-diff-month-2",
+      yearId: "age-diff-year-2",
+      previewId: "age-diff-preview-2",
+      onSubmit: () => this.calculateAgeDifference(),
+    });
+
+    this.milestonesBirthInput = new SmartJalaliDateInput({
+      dayId: "age-ms-day",
+      monthId: "age-ms-month",
+      yearId: "age-ms-year",
+      previewId: "age-ms-preview",
+      onSubmit: () => this.calculateMilestones(),
+      onValidChange: onBirthUpdate,
+    });
+  }
+
+  initListeners() {
+    document.getElementById("age-submit-btn")?.addEventListener("click", () => {
+      this.calculateExactAge();
+    });
+    document.getElementById("age-at-submit-btn")?.addEventListener("click", () => {
+      this.calculateAgeAtDate();
+    });
+    document.getElementById("age-diff-submit-btn")?.addEventListener("click", () => {
+      this.calculateAgeDifference();
+    });
+    document.getElementById("age-ms-submit-btn")?.addEventListener("click", () => {
+      this.calculateMilestones();
+    });
+
+    const targetYearsEl = document.getElementById("age-ms-target-years");
+    const presetButtons = Array.from(document.querySelectorAll("#age-ms-presets .age-preset-chip"));
+
+    presetButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const yrs = btn.dataset.ageYears;
+        if (targetYearsEl) targetYearsEl.value = yrs;
+        presetButtons.forEach((b) => b.classList.toggle("is-active", b === btn));
+        HapticService.trigger(8);
+        if (!this.milestonesBirthInput.isEmpty()) {
+          this.calculateMilestones();
+        }
+      });
+    });
+
+    targetYearsEl?.addEventListener("input", () => {
+      const cleaned = AgeCalculatorService.toEnglishDigits(targetYearsEl.value).replace(/\D/g, "").slice(0, 3);
+      targetYearsEl.value = cleaned;
+      presetButtons.forEach((b) => b.classList.toggle("is-active", b.dataset.ageYears === cleaned));
+    });
+
+    targetYearsEl?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        this.calculateMilestones();
+      }
+    });
+  }
+
+  formatJalaliFull(date) {
+    const weekdayName = PERSIAN_WEEKDAY_NAMES[(date.weekDay + 1) % 7];
+    return `${weekdayName}، ${toPersianDigits(String(date.day).padStart(2, "0"))} ${date.monthName} ${toPersianDigits(date.year)}`;
+  }
+
+  formatGregorianStr(gDate) {
+    return `${gDate.getFullYear()}/${String(gDate.getMonth() + 1).padStart(2, "0")}/${String(gDate.getDate()).padStart(2, "0")}`;
+  }
+
+  formatAgeText(res) {
+    if (res.years === 0 && res.months === 0 && res.days === 0) {
+      return "۰ روز (امروز)";
+    }
+    return `${toPersianDigits(res.years)} سال و ${toPersianDigits(res.months)} ماه و ${toPersianDigits(res.days)} روز`;
+  }
+
+  renderStatGrid(items) {
+    return `
+      <div class="stat-grid">
+        ${items
+          .map(
+            (item) => `
+          <div class="stat-box">
+            <div class="stat-box__value">${item.value}</div>
+            <div class="stat-box__label">${item.label}</div>
+          </div>
+        `,
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  calculateExactAge() {
+    const parsed = this.birthExactInput.getDate({ normalize: true, label: "تاریخ تولد" });
+    if (!parsed.valid) {
+      ToastService.show(parsed.error);
+      return;
+    }
+
+    const birthDate = parsed.date;
+    const today = JalaliDate.today();
+    if (AgeCalculatorService.diffInDays(birthDate, today) < 0) {
+      ToastService.show("تاریخ تولد نمی‌تواند از تاریخ امروز بزرگ‌تر باشد");
       return;
     }
 
     try {
-      const birthDate = new JalaliDate(year, month, day);
-      const result = AgeCalculatorService.calculate(birthDate);
-      const nextBirthday = AgeCalculatorService.nextBirthday(birthDate);
+      const result = AgeCalculatorService.calculate(birthDate, today);
+      const nextBirthday = AgeCalculatorService.nextBirthday(birthDate, today);
+      const insights = AgeCalculatorService.getBirthInsights(birthDate, today);
       const resultBox = document.getElementById("age-result");
+      if (!resultBox) return;
 
-      if (!resultBox) {
-        return;
-      }
+      const birthdayText =
+        nextBirthday.daysLeft === 0
+          ? "امروز! 🎉"
+          : toPersianDigits(nextBirthday.daysLeft.toLocaleString("fa-IR"));
 
       resultBox.style.display = "block";
       resultBox.innerHTML = `
-        <div class="result-box__highlight">
-          ${toPersianDigits(result.years)} سال و
-          ${toPersianDigits(result.months)} ماه و
-          ${toPersianDigits(result.days)} روز
+        <div class="result-meta-bar">
+          <span class="result-meta-pill">🎂 تولد: ${this.formatJalaliFull(birthDate)}</span>
+          <span class="result-meta-pill">🌿 فصل ${insights.season} • ${insights.zodiac}</span>
         </div>
 
-        <div class="stat-grid">
-          <div class="stat-box">
-            <div class="stat-box__value">
-              ${toPersianDigits(result.totalDays.toLocaleString("fa-IR"))}
-            </div>
-            <div class="stat-box__label">کل روزها</div>
-          </div>
+        <div class="result-box__highlight">
+          ${result.totalDays === 0 ? "امروز متولد شده! 🎉" : this.formatAgeText(result)}
+        </div>
 
-          <div class="stat-box">
-            <div class="stat-box__value">
-              ${toPersianDigits(result.totalMonths.toLocaleString("fa-IR"))}
-            </div>
-            <div class="stat-box__label">کل ماه‌ها</div>
-          </div>
+        ${this.renderStatGrid([
+          { value: toPersianDigits(result.totalDays.toLocaleString("fa-IR")), label: "کل روزهای زندگی" },
+          { value: toPersianDigits(result.totalMonths.toLocaleString("fa-IR")), label: "کل ماه‌ها" },
+          { value: toPersianDigits(result.totalWeeks.toLocaleString("fa-IR")), label: "کل هفته‌ها" },
+          { value: birthdayText, label: nextBirthday.daysLeft === 0 ? "تبریک تولد" : "روز تا تولد بعدی" },
+        ])}
 
-          <div class="stat-box">
-            <div class="stat-box__value">
-              ${toPersianDigits(result.totalWeeks.toLocaleString("fa-IR"))}
-            </div>
-            <div class="stat-box__label">کل هفته‌ها</div>
+        <div class="result-detail-list">
+          <div class="result-detail-row">
+            <span class="result-detail-row__label">تاریخ تولد بعدی</span>
+            <span class="result-detail-row__value">${this.formatJalaliFull(nextBirthday.date)}</span>
           </div>
-
-          <div class="stat-box">
-            <div class="stat-box__value">
-              ${toPersianDigits(nextBirthday.daysLeft.toLocaleString("fa-IR"))}
-            </div>
-            <div class="stat-box__label">روز تا تولد بعدی</div>
+          <div class="result-detail-row">
+            <span class="result-detail-row__label">معادل میلادی</span>
+            <span class="result-detail-row__value"><bdi dir="ltr">${this.formatGregorianStr(insights.gregorian)}</bdi></span>
           </div>
+          ${
+            insights.hijri
+              ? `<div class="result-detail-row">
+                  <span class="result-detail-row__label">معادل قمری</span>
+                  <span class="result-detail-row__value">${toPersianDigits(insights.hijri.format())}</span>
+                </div>`
+              : ""
+          }
+          <div class="result-detail-row">
+            <span class="result-detail-row__label">کل ساعت‌های عمر</span>
+            <span class="result-detail-row__value">${toPersianDigits(result.totalHours.toLocaleString("fa-IR"))} ساعت</span>
+          </div>
+          ${
+            insights.nextMilestone
+              ? `<div class="result-detail-row">
+                  <span class="result-detail-row__label">نقطه عطف بعدی (${insights.nextMilestone.label})</span>
+                  <span class="result-detail-row__value">${toPersianDigits(insights.nextMilestone.date.toString())} (${toPersianDigits(insights.nextMilestone.daysUntil.toLocaleString("fa-IR"))} روز دیگر)</span>
+                </div>`
+              : ""
+          }
         </div>
       `;
       HapticService.trigger(10);
     } catch (error) {
       console.error("Age calculation failed:", error);
-      ToastService.show("تاریخ تولد معتبر نیست");
+      ToastService.show("خطا در محاسبه سن");
     }
+  }
+
+  calculateAgeAtDate() {
+    const birthParsed = this.atBirthInput.getDate({ normalize: true, label: "تاریخ تولد" });
+    if (!birthParsed.valid) {
+      ToastService.show(birthParsed.error);
+      return;
+    }
+
+    const targetParsed = this.atTargetInput.getDate({ normalize: true, label: "تاریخ هدف" });
+    if (!targetParsed.valid) {
+      ToastService.show(targetParsed.error);
+      return;
+    }
+
+    const birthDate = birthParsed.date;
+    const targetDate = targetParsed.date;
+    const diffDays = AgeCalculatorService.diffInDays(birthDate, targetDate);
+    const resultBox = document.getElementById("age-at-result");
+    if (!resultBox) return;
+
+    resultBox.style.display = "block";
+
+    if (diffDays < 0) {
+      const before = AgeCalculatorService.calculate(targetDate, birthDate);
+      resultBox.innerHTML = `
+        <div class="result-meta-bar">
+          <span class="result-meta-pill">🎂 تولد: ${this.formatJalaliFull(birthDate)}</span>
+          <span class="result-meta-pill">🎯 هدف: ${this.formatJalaliFull(targetDate)}</span>
+        </div>
+        <div class="result-box__highlight">
+          ${this.formatAgeText(before)} پیش از تولد
+        </div>
+        ${this.renderStatGrid([
+          { value: toPersianDigits(before.totalDays.toLocaleString("fa-IR")), label: "روز مانده تا تولد" },
+          { value: toPersianDigits(before.totalWeeks.toLocaleString("fa-IR")), label: "هفته مانده تا تولد" },
+        ])}
+      `;
+      HapticService.trigger(10);
+      return;
+    }
+
+    const res = AgeCalculatorService.calculate(birthDate, targetDate);
+    resultBox.innerHTML = `
+      <div class="result-meta-bar">
+        <span class="result-meta-pill">🎂 تولد: ${this.formatJalaliFull(birthDate)}</span>
+        <span class="result-meta-pill">🎯 در تاریخ: ${this.formatJalaliFull(targetDate)}</span>
+      </div>
+      <div class="result-box__highlight">
+        ${res.totalDays === 0 ? "روز تولد! 🎉" : this.formatAgeText(res)}
+      </div>
+      ${this.renderStatGrid([
+        { value: toPersianDigits(res.totalDays.toLocaleString("fa-IR")), label: "کل روزها تا این تاریخ" },
+        { value: toPersianDigits(res.totalMonths.toLocaleString("fa-IR")), label: "کل ماه‌ها" },
+        { value: toPersianDigits(res.totalWeeks.toLocaleString("fa-IR")), label: "کل هفته‌ها" },
+        { value: toPersianDigits(res.totalHours.toLocaleString("fa-IR")), label: "کل ساعت‌ها" },
+      ])}
+    `;
+    HapticService.trigger(10);
+  }
+
+  calculateAgeDifference() {
+    const firstParsed = this.diffFirstInput.getDate({ normalize: true, label: "تاریخ تولد نفر اول" });
+    if (!firstParsed.valid) {
+      ToastService.show(firstParsed.error);
+      return;
+    }
+
+    const secondParsed = this.diffSecondInput.getDate({ normalize: true, label: "تاریخ تولد نفر دوم" });
+    if (!secondParsed.valid) {
+      ToastService.show(secondParsed.error);
+      return;
+    }
+
+    const firstDate = firstParsed.date;
+    const secondDate = secondParsed.date;
+    const { older, diff } = AgeCalculatorService.ageDifference(firstDate, secondDate);
+    const resultBox = document.getElementById("age-diff-result");
+    if (!resultBox) return;
+
+    let headline = "هر دو نفر دقیقاً هم‌سن هستند! 🎉";
+    if (older === "first") {
+      headline = `نفر اول، ${this.formatAgeText(diff)} بزرگ‌تر است`;
+    } else if (older === "second") {
+      headline = `نفر دوم، ${this.formatAgeText(diff)} بزرگ‌تر است`;
+    }
+
+    resultBox.style.display = "block";
+    resultBox.innerHTML = `
+      <div class="result-meta-bar">
+        <span class="result-meta-pill">👤 نفر اول: ${this.formatJalaliFull(firstDate)}</span>
+        <span class="result-meta-pill">👤 نفر دوم: ${this.formatJalaliFull(secondDate)}</span>
+      </div>
+      <div class="result-box__highlight">${headline}</div>
+      ${this.renderStatGrid([
+        { value: toPersianDigits(diff.totalDays.toLocaleString("fa-IR")), label: "اختلاف روزها" },
+        { value: toPersianDigits(diff.totalMonths.toLocaleString("fa-IR")), label: "اختلاف ماه‌ها" },
+        { value: toPersianDigits(diff.totalWeeks.toLocaleString("fa-IR")), label: "اختلاف هفته‌ها" },
+        { value: toPersianDigits(diff.totalHours.toLocaleString("fa-IR")), label: "اختلاف ساعت‌ها" },
+      ])}
+    `;
+    HapticService.trigger(10);
+  }
+
+  calculateMilestones() {
+    const birthParsed = this.milestonesBirthInput.getDate({ normalize: true, label: "تاریخ تولد" });
+    if (!birthParsed.valid) {
+      ToastService.show(birthParsed.error);
+      return;
+    }
+
+    const rawYears = AgeCalculatorService.toEnglishDigits(
+      document.getElementById("age-ms-target-years")?.value || "",
+    ).replace(/\D/g, "");
+    const targetYears = parseInt(rawYears, 10);
+
+    if (!rawYears || Number.isNaN(targetYears) || targetYears < 1 || targetYears > 150) {
+      ToastService.show("سن مورد نظر باید بین ۱ تا ۱۵۰ سال باشد");
+      return;
+    }
+
+    const targetYearsEl = document.getElementById("age-ms-target-years");
+    if (targetYearsEl) targetYearsEl.value = String(targetYears);
+
+    const birthDate = birthParsed.date;
+    const today = JalaliDate.today();
+    const targetAgeInfo = AgeCalculatorService.dateAtAge(birthDate, targetYears, today);
+    const insights = AgeCalculatorService.getBirthInsights(birthDate, today);
+    const targetGreg = targetAgeInfo.date.toGregorian();
+
+    let statusText = "دقیقاً امروز! 🎉";
+    if (targetAgeInfo.daysUntil > 0) {
+      statusText = `${toPersianDigits(targetAgeInfo.daysUntil.toLocaleString("fa-IR"))} روز مانده`;
+    } else if (targetAgeInfo.daysUntil < 0) {
+      statusText = `${toPersianDigits(Math.abs(targetAgeInfo.daysUntil).toLocaleString("fa-IR"))} روز گذشته`;
+    }
+
+    const resultBox = document.getElementById("age-ms-result");
+    if (!resultBox) return;
+
+    resultBox.style.display = "block";
+    resultBox.innerHTML = `
+      <div class="result-meta-bar">
+        <span class="result-meta-pill">🎂 تولد: ${this.formatJalaliFull(birthDate)}</span>
+        <span class="result-meta-pill">🎯 سن هدف: ${toPersianDigits(targetYears)} سالگی</span>
+      </div>
+
+      <div class="result-box__highlight">
+        ${this.formatJalaliFull(targetAgeInfo.date)}
+      </div>
+
+      <div class="result-detail-list">
+        <div class="result-detail-row">
+          <span class="result-detail-row__label">وضعیت زمانی</span>
+          <span class="result-detail-row__value">${statusText}</span>
+        </div>
+        <div class="result-detail-row">
+          <span class="result-detail-row__label">معادل میلادی</span>
+          <span class="result-detail-row__value"><bdi dir="ltr">${this.formatGregorianStr(targetGreg)}</bdi></span>
+        </div>
+      </div>
+
+      <div class="field-label" style="margin-top:var(--space-4);margin-bottom:var(--space-2);">نقاط عطف روزشمار عمر</div>
+      <div class="result-detail-list" style="margin-top:0;">
+        ${insights.milestones
+          .map((m) => {
+            const badge =
+              m.daysUntil === 0
+                ? "امروز! 🎉"
+                : m.passed
+                  ? "سپری شده ✓"
+                  : `${toPersianDigits(m.daysUntil.toLocaleString("fa-IR"))} روز دیگر`;
+            return `
+              <div class="milestone-item ${m.passed ? "is-passed" : ""}">
+                <div>
+                  <strong>${m.label}</strong>
+                  <div style="font-size:12px;color:var(--color-text-muted);">${this.formatJalaliFull(m.date)}</div>
+                </div>
+                <span class="milestone-item__badge">${badge}</span>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+    HapticService.trigger(10);
   }
 }
 
