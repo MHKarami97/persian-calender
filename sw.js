@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = "persian-date-vbae12e31";
+﻿const CACHE_NAME = "persian-date-v4aa5a08a";
 const OFFLINE_PAGE = "/offline.html";
 
 const PRECACHE_URLS = [
@@ -18,9 +18,9 @@ const PRECACHE_URLS = [
   "/assets/fonts/webfonts/Vazirmatn-Thin.woff2",
   "/assets/fonts/webfonts/Vazirmatn[wght].woff2",
   "/assets/desktop-calendar-layout.dd0ea2af.css",
-  "/assets/styles.17145e2c.css",
+  "/assets/styles.861bfbc8.css",
   "/js/age-calculator.fefea1f8.js",
-  "/js/app.aae1996c.js",
+  "/js/app.ca5d1839.js",
   "/js/events-service.3c0dcde8.js",
   "/js/hijri.3df72a3b.js",
   "/js/jalali.e1e12e41.js",

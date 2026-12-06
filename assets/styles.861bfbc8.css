@@ -159,10 +159,12 @@ button {
 .bottom-nav {
   position: fixed;
   bottom: max(12px, env(safe-area-inset-bottom));
-  left: 12px;
-  right: 12px;
+  left: 50%;
+  right: auto;
+  width: calc(100% - 24px);
   max-width: 440px;
-  margin: 0 auto;
+  margin: 0;
+  transform: translateX(-50%);
   height: 64px;
   display: flex;
   align-items: center;
@@ -181,8 +183,7 @@ button {
   transition:
     background var(--duration-base) var(--ease-out),
     border-color var(--duration-base),
-    box-shadow var(--duration-base),
-    transform var(--duration-base);
+    box-shadow var(--duration-base);
 }
 
 [data-theme="dark"] .bottom-nav {
@@ -810,8 +811,6 @@ button {
   }
   .bottom-nav {
     max-width: 500px;
-    left: 50%;
-    transform: translateX(-50%);
     bottom: 22px;
     border-radius: 34px;
   }
@@ -1416,7 +1415,9 @@ button {
   font-size: 14px;
   font-weight: 700;
   color: var(--color-primary);
-  font-family: monospace;
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 .hero-card__stats {
   display: grid;

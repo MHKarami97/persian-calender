@@ -1721,9 +1721,7 @@ class PrayerTimesController {
       this.heroPrayerLabel.textContent = `تا ${next.label}`;
     }
     if (this.heroPrayerCountdown) {
-      this.heroPrayerCountdown.textContent = toPersianDigits(
-        `${pad(hrs)}:${pad(mins)}`,
-      );
+      this.heroPrayerCountdown.textContent = toPersianDigits(formatted);
     }
 
     // Highlight next prayer in grid
