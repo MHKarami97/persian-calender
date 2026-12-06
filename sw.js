@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = "persian-date-v1.1.6";
+﻿const CACHE_NAME = "persian-date-v1.1.7";
 const OFFLINE_PAGE = "/offline.html";
 
 const PRECACHE_URLS = [
