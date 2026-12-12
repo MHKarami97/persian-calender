@@ -969,12 +969,114 @@ class EventsService {
         tag: e.tag,
       }));
 
+      // Official holiday = marked occasion itself, not "falls on Friday".
+      const isOfficialHoliday =
+        !!dayData.holiday || items.some((it) => it.holiday);
       const isHoliday =
-        new JalaliDate(jy, jm, d).weekDay === FRIDAY ||
-        !!dayData.holiday ||
-        items.some((it) => it.holiday);
+        new JalaliDate(jy, jm, d).weekDay === FRIDAY || isOfficialHoliday;
 
-      results.push({ day: d, isHoliday, items });
+      results.push({ day: d, isHoliday, isOfficialHoliday, items });
+    }
+
+    return results;
+  }
+
+  /**
+   * Official holidays only for a Jalali year (not Friday-as-weekend).
+   * Adds consecutive / near-weekend flags for filtering.
+   */
+  static async getYearOfficialHolidays(jy) {
+    const results = [];
+
+    for (let m = 1; m <= 12; m += 1) {
+      const daysInMonth = new JalaliDate(jy, m, 1).daysInMonth();
+      const monthData = LocalOccasionsRepository.getMonthData(
+        jy,
+        m,
+        daysInMonth,
+      );
+
+      for (let d = 1; d <= daysInMonth; d += 1) {
+        const dayData = monthData[String(d)];
+        if (!dayData || !dayData.holiday) continue;
+
+        const date = new JalaliDate(jy, m, d);
+        const items = (dayData.event || [])
+          .filter((e) => e.holiday)
+          .map((e) => ({
+            text: e.title,
+            holiday: true,
+            tag: e.tag,
+          }));
+
+        if (!items.length) continue;
+
+        results.push({
+          year: jy,
+          month: m,
+          day: d,
+          weekDay: date.weekDay,
+          items,
+          isConsecutive: false,
+          isNearWeekend: false,
+          stretchDays: 1,
+        });
+      }
+    }
+
+    const toTs = (item) =>
+      new JalaliDate(item.year, item.month, item.day).toGregorian().getTime();
+
+    const isOffDay = (weekDay) =>
+      weekDay === THURSDAY || weekDay === FRIDAY;
+
+    for (let i = 0; i < results.length; i += 1) {
+      const curr = results[i];
+      const prev = results[i - 1];
+      const next = results[i + 1];
+      const currTs = toTs(curr);
+      curr.isConsecutive = Boolean(
+        (prev && toTs(prev) === currTs - MS_PER_DAY) ||
+          (next && toTs(next) === currTs + MS_PER_DAY),
+      );
+
+      // Day before or after is Thu/Fri → Wed, Thu, Fri, Sat.
+      const wd = curr.weekDay;
+      curr.isNearWeekend =
+        wd === WEDNESDAY ||
+        wd === THURSDAY ||
+        wd === FRIDAY ||
+        wd === 6; /* Saturday */
+
+      // Count continuous off block: official holidays + adjacent Thu/Fri.
+      let startTs = currTs;
+      let endTs = currTs;
+      let j = i;
+      while (
+        j > 0 &&
+        toTs(results[j - 1]) === toTs(results[j]) - MS_PER_DAY
+      ) {
+        j -= 1;
+        startTs = toTs(results[j]);
+      }
+      j = i;
+      while (
+        j < results.length - 1 &&
+        toTs(results[j + 1]) === toTs(results[j]) + MS_PER_DAY
+      ) {
+        j += 1;
+        endTs = toTs(results[j]);
+      }
+
+      // Expand left/right while neighboring calendar day is Thu or Fri.
+      while (isOffDay(new Date(startTs - MS_PER_DAY).getDay())) {
+        startTs -= MS_PER_DAY;
+      }
+      while (isOffDay(new Date(endTs + MS_PER_DAY).getDay())) {
+        endTs += MS_PER_DAY;
+      }
+
+      curr.stretchDays = Math.round((endTs - startTs) / MS_PER_DAY) + 1;
     }
 
     return results;

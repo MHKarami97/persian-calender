@@ -215,6 +215,17 @@ class CalendarController {
     );
     this.monthEventsBody = document.getElementById("month-events-body");
     this.monthEventsList = document.getElementById("month-events-list");
+    this.monthEventsSearch = document.getElementById("month-events-search");
+
+    this.yearHolidaysToggleButton = document.getElementById(
+      "year-holidays-toggle-btn",
+    );
+    this.yearHolidaysBody = document.getElementById("year-holidays-body");
+    this.yearHolidaysList = document.getElementById("year-holidays-list");
+    this.yearHolidaysSearch = document.getElementById("year-holidays-search");
+    this.yearHolidaysCountBadge = document.getElementById(
+      "year-holidays-count-badge",
+    );
 
     this.dayEventsToggleButton = document.getElementById(
       "day-events-toggle-btn",
@@ -224,6 +235,13 @@ class CalendarController {
 
     this.monthEventsRequestId = 0;
     this.dayEventsRequestId = 0;
+    this.yearHolidaysRequestId = 0;
+
+    this.monthEventsData = [];
+    this.yearHolidaysData = [];
+    this.monthEventsFilter = "all";
+    this.yearHolidaysFilter = "all";
+    this.loadedYearHolidaysYear = null;
 
     // Quick Picker state
     this.pickerSelectedYear = this.viewDate.year;
@@ -241,6 +259,7 @@ class CalendarController {
     this.renderDayNotes(this.selectedDate);
     this.renderSubDates(this.selectedDate);
     this.updateTodayButtonVisibility();
+    this.renderYearHolidays(this.viewDate.year);
   }
 
   registerEvents() {
@@ -272,6 +291,55 @@ class CalendarController {
         this.monthEventsBody.hidden = isOpen;
       }
       HapticService.trigger(8);
+    });
+
+    this.yearHolidaysToggleButton?.addEventListener("click", () => {
+      const isOpen =
+        this.yearHolidaysToggleButton.getAttribute("aria-expanded") === "true";
+
+      this.yearHolidaysToggleButton.setAttribute(
+        "aria-expanded",
+        String(!isOpen),
+      );
+
+      if (this.yearHolidaysBody) {
+        this.yearHolidaysBody.hidden = isOpen;
+      }
+      HapticService.trigger(8);
+    });
+
+    this.monthEventsSearch?.addEventListener("input", () => {
+      this.paintMonthEventsList();
+    });
+
+    this.yearHolidaysSearch?.addEventListener("input", () => {
+      this.paintYearHolidaysList();
+    });
+
+    document.querySelectorAll("[data-month-filter]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        this.monthEventsFilter = chip.dataset.monthFilter || "all";
+        document.querySelectorAll("[data-month-filter]").forEach((btn) => {
+          const active = btn === chip;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-pressed", String(active));
+        });
+        this.paintMonthEventsList();
+        HapticService.trigger(6);
+      });
+    });
+
+    document.querySelectorAll("[data-year-filter]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        this.yearHolidaysFilter = chip.dataset.yearFilter || "all";
+        document.querySelectorAll("[data-year-filter]").forEach((btn) => {
+          const active = btn === chip;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-pressed", String(active));
+        });
+        this.paintYearHolidaysList();
+        HapticService.trigger(6);
+      });
     });
 
     document.getElementById("prev-month-btn")?.addEventListener("click", () => {
@@ -550,6 +618,7 @@ class CalendarController {
     }
 
     this.renderMonthEvents(year, month);
+    this.renderYearHolidays(year);
 
     const cells = [];
 
@@ -653,58 +722,15 @@ class CalendarController {
         return;
       }
 
-      if (!this.monthEventsList) {
-        return;
-      }
-
-      if (!monthList.length) {
-        this.monthEventsList.innerHTML = `
-          <div class="empty-state">
-            مناسبتی برای این ماه ثبت نشده است.
-          </div>
-        `;
-        return;
-      }
-
-      this.monthEventsList.innerHTML = monthList
-        .map((dayItem) => {
-          const date = new JalaliDate(year, month, dayItem.day);
-          const weekdayName = PERSIAN_WEEKDAY_NAMES[(date.weekDay + 1) % 7];
-          return `
-            <div class="month-events-day${
-              dayItem.isHoliday ? " month-events-day--holiday" : ""
-            }">
-              <div class="month-events-day__label">
-                <div class="month-events-day__label-left">
-                  <span class="day-number">${toPersianDigits(dayItem.day)}</span>
-                  <span>${weekdayName}، ${toPersianDigits(dayItem.day)} ${PERSIAN_MONTH_NAMES[month - 1]}</span>
-                </div>
-                ${
-                  dayItem.isHoliday
-                    ? '<span class="month-events-day__holiday-badge">تعطیل</span>'
-                    : ""
-                }
-              </div>
-
-              ${dayItem.items
-                .map(
-                  (item) => `
-                    <div class="event-item${
-                      item.holiday ? " event-item--holiday" : ""
-                    }">
-                      <span class="event-item__badge"></span>
-                      <span class="event-item__text">${item.text}</span>
-                      <span class="event-item__tag ${getEventTagClass(item.tag)}">${item.tag}</span>
-                    </div>
-                  `,
-                )
-                .join("")}
-            </div>
-          `;
-        })
-        .join("");
+      this.monthEventsData = monthList.map((dayItem) => ({
+        ...dayItem,
+        year,
+        month,
+      }));
+      this.paintMonthEventsList();
     } catch (error) {
       console.error("Failed to load month events:", error);
+      this.monthEventsData = [];
 
       if (this.monthEventsList) {
         this.monthEventsList.innerHTML = `
@@ -714,6 +740,215 @@ class CalendarController {
         `;
       }
     }
+  }
+
+  paintMonthEventsList() {
+    if (!this.monthEventsList) {
+      return;
+    }
+
+    const query = (this.monthEventsSearch?.value || "").trim().toLowerCase();
+    const filtered = this.monthEventsData.filter((dayItem) => {
+      if (this.monthEventsFilter === "official" && !dayItem.isOfficialHoliday) {
+        return false;
+      }
+
+      if (!query) {
+        return true;
+      }
+
+      const dateLabel = `${dayItem.day} ${toPersianDigits(dayItem.day)} ${PERSIAN_MONTH_NAMES[dayItem.month - 1]}`;
+      return (
+        dateLabel.includes(query) ||
+        dayItem.items.some((item) =>
+          String(item.text).toLowerCase().includes(query),
+        )
+      );
+    });
+
+    if (!filtered.length) {
+      this.monthEventsList.innerHTML = `
+        <div class="empty-state">
+          ${
+            this.monthEventsData.length
+              ? "موردی با این جستجو یا فیلتر پیدا نشد."
+              : "مناسبتی برای این ماه ثبت نشده است."
+          }
+        </div>
+      `;
+      return;
+    }
+
+    this.monthEventsList.innerHTML = filtered
+      .map((dayItem) => {
+        const date = new JalaliDate(dayItem.year, dayItem.month, dayItem.day);
+        const weekdayName = PERSIAN_WEEKDAY_NAMES[(date.weekDay + 1) % 7];
+        return `
+          <div class="month-events-day${
+            dayItem.isHoliday ? " month-events-day--holiday" : ""
+          }" data-official="${dayItem.isOfficialHoliday ? "1" : "0"}">
+            <div class="month-events-day__label">
+              <div class="month-events-day__label-left">
+                <span class="day-number">${toPersianDigits(dayItem.day)}</span>
+                <span>${weekdayName}، ${toPersianDigits(dayItem.day)} ${PERSIAN_MONTH_NAMES[dayItem.month - 1]}</span>
+              </div>
+              ${
+                dayItem.isOfficialHoliday
+                  ? '<span class="month-events-day__holiday-badge">تعطیل رسمی</span>'
+                  : dayItem.isHoliday
+                    ? '<span class="month-events-day__weekend-badge">جمعه</span>'
+                    : ""
+              }
+            </div>
+
+            ${dayItem.items
+              .map(
+                (item) => `
+                  <div class="event-item${
+                    item.holiday ? " event-item--holiday" : ""
+                  }">
+                    <span class="event-item__badge"></span>
+                    <span class="event-item__text">${item.text}</span>
+                    <span class="event-item__tag ${getEventTagClass(item.tag)}">${item.tag}</span>
+                  </div>
+                `,
+              )
+              .join("")}
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  async renderYearHolidays(year) {
+    if (
+      this.loadedYearHolidaysYear === year &&
+      this.yearHolidaysData.length
+    ) {
+      this.paintYearHolidaysList();
+      return;
+    }
+
+    const requestId = ++this.yearHolidaysRequestId;
+
+    if (this.yearHolidaysList) {
+      this.yearHolidaysList.innerHTML = `
+        <div class="empty-state">در حال بارگذاری تعطیلات سال...</div>
+      `;
+    }
+
+    try {
+      const list = await EventsService.getYearOfficialHolidays(year);
+
+      if (requestId !== this.yearHolidaysRequestId) {
+        return;
+      }
+
+      this.yearHolidaysData = list;
+      this.loadedYearHolidaysYear = year;
+
+      if (this.yearHolidaysCountBadge) {
+        this.yearHolidaysCountBadge.textContent = list.length
+          ? `${toPersianDigits(list.length)} تعطیل`
+          : "";
+      }
+
+      this.paintYearHolidaysList();
+    } catch (error) {
+      console.error("Failed to load year holidays:", error);
+      this.yearHolidaysData = [];
+      this.loadedYearHolidaysYear = null;
+
+      if (this.yearHolidaysList) {
+        this.yearHolidaysList.innerHTML = `
+          <div class="empty-state">بارگذاری تعطیلات سال ممکن نیست.</div>
+        `;
+      }
+    }
+  }
+
+  paintYearHolidaysList() {
+    if (!this.yearHolidaysList) {
+      return;
+    }
+
+    const query = (this.yearHolidaysSearch?.value || "").trim().toLowerCase();
+    const filtered = this.yearHolidaysData.filter((item) => {
+      if (this.yearHolidaysFilter === "consecutive" && !item.isConsecutive) {
+        return false;
+      }
+      if (this.yearHolidaysFilter === "long-weekend" && !item.isNearWeekend) {
+        return false;
+      }
+
+      if (!query) {
+        return true;
+      }
+
+      const dateLabel = `${item.day} ${toPersianDigits(item.day)} ${PERSIAN_MONTH_NAMES[item.month - 1]}`;
+      return (
+        dateLabel.includes(query) ||
+        item.items.some((ev) => String(ev.text).toLowerCase().includes(query))
+      );
+    });
+
+    if (!filtered.length) {
+      this.yearHolidaysList.innerHTML = `
+        <div class="empty-state">
+          ${
+            this.yearHolidaysData.length
+              ? "موردی با این جستجو یا فیلتر پیدا نشد."
+              : "تعطیل رسمی برای این سال ثبت نشده است."
+          }
+        </div>
+      `;
+      return;
+    }
+
+    this.yearHolidaysList.innerHTML = filtered
+      .map((item) => {
+        const date = new JalaliDate(item.year, item.month, item.day);
+        const weekdayName = PERSIAN_WEEKDAY_NAMES[(date.weekDay + 1) % 7];
+        const metaBadges = [];
+
+        if (item.isConsecutive) {
+          metaBadges.push(
+            '<span class="month-events-day__meta-badge">پشت‌سرهم</span>',
+          );
+        }
+        if (item.stretchDays > 1) {
+          metaBadges.push(
+            `<span class="month-events-day__meta-badge month-events-day__meta-badge--stretch">${toPersianDigits(item.stretchDays)} روزه</span>`,
+          );
+        }
+
+        return `
+          <div class="month-events-day month-events-day--holiday">
+            <div class="month-events-day__label">
+              <div class="month-events-day__label-left">
+                <span class="day-number">${toPersianDigits(item.day)}</span>
+                <span>${weekdayName}، ${toPersianDigits(item.day)} ${PERSIAN_MONTH_NAMES[item.month - 1]}</span>
+              </div>
+              <div class="month-events-day__badges">
+                <span class="month-events-day__holiday-badge">تعطیل رسمی</span>
+                ${metaBadges.join("")}
+              </div>
+            </div>
+            ${item.items
+              .map(
+                (ev) => `
+                  <div class="event-item event-item--holiday">
+                    <span class="event-item__badge"></span>
+                    <span class="event-item__text">${ev.text}</span>
+                    <span class="event-item__tag ${getEventTagClass(ev.tag)}">${ev.tag}</span>
+                  </div>
+                `,
+              )
+              .join("")}
+          </div>
+        `;
+      })
+      .join("");
   }
 
   renderSubDates(jalaliDate) {
