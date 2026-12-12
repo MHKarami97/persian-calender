@@ -109,7 +109,7 @@
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
     gap: 14px !important;
-    align-items: start !important;
+    align-items: stretch !important;
   }
 
   #month-events-list > .empty-state,
