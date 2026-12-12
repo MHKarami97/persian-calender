@@ -36,8 +36,8 @@
   <link rel="shortcut icon" href="/assets/icons/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="/assets/fonts/Vazirmatn-font-face.css" />
-  <link rel="stylesheet" href="/assets/styles.861bfbc8.css" />
-  <link rel="stylesheet" href="/assets/desktop-calendar-layout.dd0ea2af.css">
+  <link rel="stylesheet" href="/assets/styles.571c0252.css" />
+  <link rel="stylesheet" href="/assets/desktop-calendar-layout.66de1eb2.css">
   <link rel="manifest" href="/manifest.json" />
   <script type="application/ld+json">
   {
@@ -203,82 +203,86 @@
         </div>
       </div>
 
-      <div class="card calendar-grid-card">
-        <div class="calendar-nav">
-          <button class="icon-btn" id="prev-month-btn" aria-label="ماه قبل" title="ماه قبل">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 18l6-6-6-6"></path>
-            </svg>
-          </button>
-          <button type="button" class="calendar-nav__label calendar-nav__label--btn" id="month-year-label" aria-label="انتخاب ماه و سال" title="کلیک کنید تا سال و ماه را انتخاب کنید">
-            <span id="month-year-text">—</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6 9l6 6 6-6"></path>
-            </svg>
-          </button>
-          <button class="icon-btn" id="next-month-btn" aria-label="ماه بعد" title="ماه بعد">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M15 18l-6-6 6-6"></path>
-            </svg>
-          </button>
-        </div>
-        <button class="today-btn" id="today-btn" aria-label="برگشت به روز جاری">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9"></circle>
-            <path d="M12 7v5l3 3"></path>
-          </svg>
-          بازگشت به امروز
-        </button>
-        <div class="weekday-row" id="weekday-row"></div>
-        <div class="days-grid" id="days-grid"></div>
-        <div class="sub-date-row" id="sub-date-row"></div>
-      </div>
-
-      <div class="calendar-side-col">
-        <!-- Day Occasions Detail Card -->
-        <div class="card day-detail" id="day-detail-card">
-          <button type="button" class="day-events-toggle" id="day-events-toggle-btn" aria-expanded="false"
-            aria-controls="day-events-body">
-            <span class="day-events-toggle__title">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
-                <path d="M16 2v4M8 2v4M3 10h18"></path>
+      <div class="calendar-main-row">
+        <div class="card calendar-grid-card">
+          <div class="calendar-nav">
+            <button class="icon-btn" id="prev-month-btn" aria-label="ماه قبل" title="ماه قبل">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18l6-6-6-6"></path>
               </svg>
-              <span>مناسبت‌های روز</span>
-              <span class="day-events-count-badge" id="day-events-count-badge"></span>
-            </span>
-            <svg class="day-events-toggle__chevron" id="day-events-chevron" width="18" height="18"
-              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            </button>
+            <button type="button" class="calendar-nav__label calendar-nav__label--btn" id="month-year-label" aria-label="انتخاب ماه و سال" title="کلیک کنید تا سال و ماه را انتخاب کنید">
+              <span id="month-year-text">—</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 9l6 6 6-6"></path>
+              </svg>
+            </button>
+            <button class="icon-btn" id="next-month-btn" aria-label="ماه بعد" title="ماه بعد">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 18l-6-6 6-6"></path>
+              </svg>
+            </button>
+          </div>
+          <button class="today-btn" id="today-btn" aria-label="برگشت به روز جاری">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
               stroke-linejoin="round">
-              <path d="M6 9l6 6 6-6"></path>
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 3"></path>
             </svg>
+            بازگشت به امروز
           </button>
-          <div class="day-events-body" id="day-events-body" hidden>
-            <div id="day-events-list">
-              <div class="empty-state">در حال بارگذاری...</div>
+          <div class="weekday-row" id="weekday-row"></div>
+          <div class="days-grid" id="days-grid"></div>
+          <div class="sub-date-row" id="sub-date-row"></div>
+        </div>
+
+        <div class="calendar-side-col">
+          <!-- Day Occasions Detail Card (default open) -->
+          <div class="card day-detail" id="day-detail-card">
+            <button type="button" class="day-events-toggle" id="day-events-toggle-btn" aria-expanded="true"
+              aria-controls="day-events-body">
+              <span class="day-events-toggle__title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                  <path d="M16 2v4M8 2v4M3 10h18"></path>
+                </svg>
+                <span>مناسبت‌های روز</span>
+                <span class="day-events-count-badge" id="day-events-count-badge"></span>
+              </span>
+              <svg class="day-events-toggle__chevron" id="day-events-chevron" width="18" height="18"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M6 9l6 6 6-6"></path>
+              </svg>
+            </button>
+            <div class="day-events-body" id="day-events-body">
+              <div id="day-events-list">
+                <div class="empty-state">در حال بارگذاری...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Personal Notes Card -->
+          <div class="card notes-card" id="notes-card">
+            <div class="card__header-row">
+              <h2 class="card__title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+                یادداشت‌های من
+              </h2>
+              <button type="button" class="btn-sm" id="open-add-note-btn">+ ثبت یادداشت</button>
+            </div>
+            <div id="day-notes-list" class="notes-list-scroll">
+              <div class="empty-state">یادداشتی برای این روز ثبت نشده است.</div>
             </div>
           </div>
         </div>
+      </div>
 
-        <!-- Personal Notes Card -->
-        <div class="card notes-card" id="notes-card">
-          <div class="card__header-row">
-            <h2 class="card__title">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 20h9"></path>
-                <path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-              </svg>
-              یادداشت‌های من
-            </h2>
-            <button type="button" class="btn-sm" id="open-add-note-btn">+ ثبت یادداشت</button>
-          </div>
-          <div id="day-notes-list">
-            <div class="empty-state">یادداشتی برای این روز ثبت نشده است.</div>
-          </div>
-        </div>
-
+      <div class="calendar-lists-col">
         <!-- Month Events Accordion Card -->
         <div class="card month-events-card">
           <button type="button" class="month-events-toggle" id="month-events-toggle-btn" aria-expanded="false"
@@ -299,7 +303,70 @@
             </svg>
           </button>
           <div class="month-events-body" id="month-events-body" hidden>
+            <div class="events-toolbar">
+              <div class="events-search-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="M21 21l-4.35-4.35"></path>
+                </svg>
+                <input type="search" class="events-search-input" id="month-events-search"
+                  placeholder="جستجو در مناسبت‌های این ماه..." autocomplete="off">
+              </div>
+              <div class="events-filter-row" role="group" aria-label="فیلتر مناسبت‌های ماه">
+                <button type="button" class="events-filter-chip is-active" data-month-filter="all"
+                  aria-pressed="true">همه</button>
+                <button type="button" class="events-filter-chip" data-month-filter="official"
+                  aria-pressed="false">فقط تعطیلات رسمی</button>
+              </div>
+            </div>
             <div id="month-events-list">
+              <div class="empty-state">در حال بارگذاری...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Year Holidays Accordion Card (default closed) -->
+        <div class="card year-holidays-card">
+          <button type="button" class="month-events-toggle" id="year-holidays-toggle-btn" aria-expanded="false"
+            aria-controls="year-holidays-body">
+            <span class="month-events-toggle__title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <path d="M16 2v4M8 2v4M3 10h18"></path>
+                <path d="M8 14h8M8 18h5"></path>
+              </svg>
+              <span>تعطیلات سال</span>
+              <span class="day-events-count-badge" id="year-holidays-count-badge"></span>
+            </span>
+            <svg class="month-events-toggle__chevron" id="year-holidays-chevron" width="18" height="18"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M6 9l6 6 6-6"></path>
+            </svg>
+          </button>
+          <div class="month-events-body" id="year-holidays-body" hidden>
+            <div class="events-toolbar">
+              <div class="events-search-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="M21 21l-4.35-4.35"></path>
+                </svg>
+                <input type="search" class="events-search-input" id="year-holidays-search"
+                  placeholder="جستجو در تعطیلات سال..." autocomplete="off">
+              </div>
+              <div class="events-filter-row" role="group" aria-label="فیلتر تعطیلات سال">
+                <button type="button" class="events-filter-chip is-active" data-year-filter="all"
+                  aria-pressed="true">همه</button>
+                <button type="button" class="events-filter-chip" data-year-filter="consecutive"
+                  aria-pressed="false">پشت‌سرهم</button>
+                <button type="button" class="events-filter-chip" data-year-filter="long-weekend"
+                  aria-pressed="false">کنار پنجشنبه/جمعه</button>
+              </div>
+            </div>
+            <div id="year-holidays-list">
               <div class="empty-state">در حال بارگذاری...</div>
             </div>
           </div>
@@ -902,12 +969,12 @@
 
   <script src="js/jalali.e1e12e41.js"></script>
   <script src="js/hijri.3df72a3b.js"></script>
-  <script src="js/events-service.3c0dcde8.js"></script>
+  <script src="js/events-service.de802efe.js"></script>
   <script src="js/notes-service.bead9a00.js"></script>
   <script src="js/prayer-times.2f71f483.js"></script>
   <script src="js/age-calculator.fefea1f8.js"></script>
   <script src="js/theme.be9a85af.js"></script>
-  <script src="js/app.ca5d1839.js"></script>
+  <script src="js/app.4016e8cc.js"></script>
 </body>
 
 </html>
