@@ -959,6 +959,93 @@ class EventsService {
     );
     const results = [];
 
+    // First pass: collect all official holidays for this month
+    const officialHolidays = [];
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const dayData = monthData[String(d)];
+      if (!dayData || !dayData.holiday) continue;
+
+      const date = new JalaliDate(jy, jm, d);
+      const items = (dayData.event || [])
+        .filter((e) => e.holiday)
+        .map((e) => ({
+          text: e.title,
+          holiday: true,
+          tag: e.tag,
+        }));
+
+      if (!items.length) continue;
+
+      officialHolidays.push({
+        year: jy,
+        month: jm,
+        day: d,
+        weekDay: date.weekDay,
+        items,
+        isConsecutive: false,
+        isNearWeekend: false,
+        stretchDays: 1,
+      });
+    }
+
+    // Calculate consecutive and stretch days for official holidays (same logic as year holidays)
+    const toTs = (item) =>
+      new JalaliDate(item.year, item.month, item.day).toGregorian().getTime();
+
+    const isOffDay = (weekDay) =>
+      weekDay === THURSDAY || weekDay === FRIDAY;
+
+    for (let i = 0; i < officialHolidays.length; i += 1) {
+      const curr = officialHolidays[i];
+      const prev = officialHolidays[i - 1];
+      const next = officialHolidays[i + 1];
+      const currTs = toTs(curr);
+      curr.isConsecutive = Boolean(
+        (prev && toTs(prev) === currTs - MS_PER_DAY) ||
+          (next && toTs(next) === currTs + MS_PER_DAY),
+      );
+
+      const wd = curr.weekDay;
+      curr.isNearWeekend =
+        wd === WEDNESDAY ||
+        wd === THURSDAY ||
+        wd === FRIDAY ||
+        wd === 6; /* Saturday */
+
+      // Count continuous off block: official holidays + adjacent Thu/Fri.
+      let startTs = currTs;
+      let endTs = currTs;
+      let j = i;
+      while (
+        j > 0 &&
+        toTs(officialHolidays[j - 1]) === toTs(officialHolidays[j]) - MS_PER_DAY
+      ) {
+        j -= 1;
+        startTs = toTs(officialHolidays[j]);
+      }
+      j = i;
+      while (
+        j < officialHolidays.length - 1 &&
+        toTs(officialHolidays[j + 1]) === toTs(officialHolidays[j]) + MS_PER_DAY
+      ) {
+        j += 1;
+        endTs = toTs(officialHolidays[j]);
+      }
+
+      // Expand left/right while neighboring calendar day is Thu (not Fri, since Fri is already weekend).
+      // If the holiday itself is on Friday, don't expand to Thursday (Friday is already a holiday).
+      const isFridayHoliday = curr.weekDay === FRIDAY;
+      while (!isFridayHoliday && isOffDay(new Date(startTs - MS_PER_DAY).getDay())) {
+        startTs -= MS_PER_DAY;
+      }
+      while (!isFridayHoliday && isOffDay(new Date(endTs + MS_PER_DAY).getDay())) {
+        endTs += MS_PER_DAY;
+      }
+
+      curr.stretchDays = Math.round((endTs - startTs) / MS_PER_DAY) + 1;
+    }
+
+    // Second pass: build results for all days with events
     for (let d = 1; d <= daysInMonth; d += 1) {
       const dayData = monthData[String(d)];
       if (!dayData || !Array.isArray(dayData.event)) continue;
@@ -975,7 +1062,14 @@ class EventsService {
       const isHoliday =
         new JalaliDate(jy, jm, d).weekDay === FRIDAY || isOfficialHoliday;
 
-      results.push({ day: d, isHoliday, isOfficialHoliday, items });
+      // Find stretchDays for this day if it's an official holiday
+      let stretchDays = 1;
+      const matchingHoliday = officialHolidays.find((h) => h.day === d);
+      if (matchingHoliday) {
+        stretchDays = matchingHoliday.stretchDays;
+      }
+
+      results.push({ day: d, isHoliday, isOfficialHoliday, items, stretchDays });
     }
 
     return results;
@@ -1068,11 +1162,13 @@ class EventsService {
         endTs = toTs(results[j]);
       }
 
-      // Expand left/right while neighboring calendar day is Thu or Fri.
-      while (isOffDay(new Date(startTs - MS_PER_DAY).getDay())) {
+      // Expand left/right while neighboring calendar day is Thu (not Fri, since Fri is already weekend).
+      // If the holiday itself is on Friday, don't expand to Thursday (Friday is already a holiday).
+      const isFridayHoliday = curr.weekDay === FRIDAY;
+      while (!isFridayHoliday && isOffDay(new Date(startTs - MS_PER_DAY).getDay())) {
         startTs -= MS_PER_DAY;
       }
-      while (isOffDay(new Date(endTs + MS_PER_DAY).getDay())) {
+      while (!isFridayHoliday && isOffDay(new Date(endTs + MS_PER_DAY).getDay())) {
         endTs += MS_PER_DAY;
       }
 

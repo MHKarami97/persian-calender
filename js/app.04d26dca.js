@@ -752,6 +752,12 @@ class CalendarController {
       if (this.monthEventsFilter === "official" && !dayItem.isOfficialHoliday) {
         return false;
       }
+      if (this.monthEventsFilter === "consecutive" && !dayItem.isConsecutive) {
+        return false;
+      }
+      if (this.monthEventsFilter === "long-weekend" && !dayItem.isNearWeekend) {
+        return false;
+      }
 
       if (!query) {
         return true;
@@ -783,22 +789,38 @@ class CalendarController {
       .map((dayItem) => {
         const date = new JalaliDate(dayItem.year, dayItem.month, dayItem.day);
         const weekdayName = PERSIAN_WEEKDAY_NAMES[(date.weekDay + 1) % 7];
+        const metaBadges = [];
+
+        if (dayItem.isConsecutive) {
+          metaBadges.push(
+            '<span class="month-events-day__meta-badge">پشت‌سرهم</span>',
+          );
+        }
+        if (dayItem.stretchDays > 1) {
+          metaBadges.push(
+            `<span class="month-events-day__meta-badge month-events-day__meta-badge--stretch">${toPersianDigits(dayItem.stretchDays)} روزه</span>`,
+          );
+        }
+
         return `
           <div class="month-events-day${
             dayItem.isHoliday ? " month-events-day--holiday" : ""
-          }" data-official="${dayItem.isOfficialHoliday ? "1" : "0"}">
+          }" data-official="${dayItem.isOfficialHoliday ? "1" : "0"}" data-consecutive="${dayItem.isConsecutive ? "1" : "0"}" data-near-weekend="${dayItem.isNearWeekend ? "1" : "0"}">
             <div class="month-events-day__label">
               <div class="month-events-day__label-left">
                 <span class="day-number">${toPersianDigits(dayItem.day)}</span>
                 <span>${weekdayName}، ${toPersianDigits(dayItem.day)} ${PERSIAN_MONTH_NAMES[dayItem.month - 1]}</span>
               </div>
-              ${
-                dayItem.isOfficialHoliday
-                  ? '<span class="month-events-day__holiday-badge">تعطیل رسمی</span>'
-                  : dayItem.isHoliday
-                    ? '<span class="month-events-day__weekend-badge">جمعه</span>'
-                    : ""
-              }
+              <div class="month-events-day__badges">
+                ${
+                  dayItem.isOfficialHoliday
+                    ? '<span class="month-events-day__holiday-badge">تعطیل رسمی</span>'
+                    : dayItem.isHoliday
+                      ? '<span class="month-events-day__weekend-badge">جمعه</span>'
+                      : ""
+                }
+                ${metaBadges.join("")}
+              </div>
             </div>
 
             ${dayItem.items
