@@ -29,6 +29,29 @@
     grid-column: 1 !important;
     margin: 0 !important;
     height: 100%;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .calendar-grid-card > .card {
+    flex: 1 1 auto;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+  }
+
+  .calendar-grid-card .days-grid {
+    flex: 1 1 auto;
+    min-height: 0 !important;
+    /* Constrain grid to 6 rows max (max weeks in a month) to keep cells equal height */
+    grid-template-rows: repeat(6, 1fr) !important;
+  }
+
+  .calendar-grid-card .day-cell {
+    height: 100% !important;
+    min-height: 0 !important;
+    /* Prevent content from expanding cell height */
+    contain: layout style;
   }
 
   .calendar-side-col {
