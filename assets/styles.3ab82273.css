@@ -1343,7 +1343,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--color-primary);
   margin-bottom: 8px;
@@ -1382,7 +1382,7 @@ button {
 }
 
 .month-events-day__holiday-badge {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: var(--radius-full);
@@ -1408,7 +1408,7 @@ button {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 3px;
 }
 
 .month-events-day__meta-badge {
